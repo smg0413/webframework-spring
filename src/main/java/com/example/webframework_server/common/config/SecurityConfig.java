@@ -36,8 +36,11 @@ public class SecurityConfig {
                                  ).permitAll()
                                 .requestMatchers(HttpMethod.GET, "/user-account/signup").permitAll()
                                 .requestMatchers(HttpMethod.GET, "/ws-chat").permitAll()
+                                .requestMatchers(HttpMethod.GET, "/user-account/check-email").permitAll() // 아이디 중복 체크
                                 .requestMatchers(HttpMethod.GET, "/user-account/**").authenticated()
                                 .requestMatchers(HttpMethod.PUT, "/user-account/**").authenticated()
+                                .requestMatchers(HttpMethod.POST, "/chat-rooms/**").authenticated()
+                                .requestMatchers(HttpMethod.GET, "/chat-rooms/**").authenticated()
                                 //.requestMatchers(HttpMethod.GET, "/put-avatar").authenticated()
                                 .anyRequest().denyAll()
                 )

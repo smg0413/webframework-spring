@@ -1,0 +1,39 @@
+package com.example.webframework_server.chat.controller;
+
+
+import com.example.webframework_server.chat.dto.ChatRoomCreateRequest;
+import com.example.webframework_server.chat.dto.ChatRoomCreateResponse;
+import com.example.webframework_server.chat.dto.ChatRoomResponse;
+import com.example.webframework_server.chat.service.ChatRoomService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/chat-rooms")
+@RequiredArgsConstructor
+public class ChatRoomController {
+    private final ChatRoomService chatRoomService;
+
+    @PostMapping
+    public ResponseEntity<ChatRoomCreateResponse> create (
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody ChatRoomCreateRequest request
+    ) {
+        Long accountId = Long.valueOf(jwt.getSubject());
+
+        ChatRoomCreateResponse response = chatRoomService.create(accountId, request);
+
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping
+    public List<ChatRoomResponse> getRooms() {
+        return chatRoomService.getRooms();
+    }
+}

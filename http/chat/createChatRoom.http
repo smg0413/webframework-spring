@@ -1,0 +1,15 @@
+@accessToken= eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJ3ZWJmcmFtZXdvcmstc2VydmVyIiwibmlja25hbWUiOiJuaWNrMTMxIiwic3ViIjoiMTEiLCJleHAiOjE3OTUwNzQwODUsImlhdCI6MTc5NTA3MzE4NX0.tpl2QygRzCst5yDopb7oBQ8vxgNjSye-KQPDZufGKuk
+
+POST http://localhost:8080/chat-rooms
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+    "name": "두번째 방",
+    "description": "두번째 방이고 비밀번호 12345678@@ 방장은 131",
+    "password": "12345678@@"
+}
+
+### 채팅방 목록
+GET http://localhost:8080/chat-rooms
+Authorization: Bearer {{accessToken}}

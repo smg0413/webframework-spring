@@ -1,15 +1,25 @@
-@accessToken= eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJ3ZWJmcmFtZXdvcmstc2VydmVyIiwibmlja25hbWUiOiJuaWNrMTMxIiwic3ViIjoiMTEiLCJleHAiOjE3OTUwNzQwODUsImlhdCI6MTc5NTA3MzE4NX0.tpl2QygRzCst5yDopb7oBQ8vxgNjSye-KQPDZufGKuk
+@accessToken= eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJ3ZWJmcmFtZXdvcmstc2VydmVyIiwibmlja25hbWUiOiJuaWNrNDQ0Iiwic3ViIjoiNyIsImV4cCI6MTc5NTY3NjM1MiwiaWF0IjoxNzk1NjcyNzUyfQ.bXDZfJvAkh10xiR46xKxdGetb6AIk-I8TU_ukhkdE8Y
+@roomId = 5
 
 POST http://localhost:8080/chat-rooms
 Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
-    "name": "두번째 방",
-    "description": "두번째 방이고 비밀번호 12345678@@ 방장은 131",
-    "password": "12345678@@"
+    "name": "5번째 방 ",
+    "description": "5번째 방이고 비밀번호는 12345678910@@ 방장은 121",
+    "password": "12345678910@@"
 }
 
 ### 채팅방 목록
 GET http://localhost:8080/chat-rooms
 Authorization: Bearer {{accessToken}}
+
+### 채팅방 가입
+POST http://localhost:8080/chat-rooms/{{roomId}}/join
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "password": ""
+}

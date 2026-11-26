@@ -3,6 +3,7 @@ package com.example.webframework_server.chat.controller;
 
 import com.example.webframework_server.chat.dto.ChatRoomCreateRequest;
 import com.example.webframework_server.chat.dto.ChatRoomCreateResponse;
+import com.example.webframework_server.chat.dto.ChatRoomJoinRequest;
 import com.example.webframework_server.chat.dto.ChatRoomResponse;
 import com.example.webframework_server.chat.service.ChatRoomService;
 import jakarta.validation.Valid;
@@ -35,5 +36,16 @@ public class ChatRoomController {
     @GetMapping
     public List<ChatRoomResponse> getRooms() {
         return chatRoomService.getRooms();
+    }
+
+    @PostMapping("/{roomId}/join")
+    public ResponseEntity<Void> join(
+            @AuthenticationPrincipal Jwt jwt, @PathVariable("roomId") Long roomId, @Valid @RequestBody ChatRoomJoinRequest request
+            ) {
+        Long accountId = Long.valueOf(jwt.getSubject());
+
+        chatRoomService.join(roomId, accountId, request);
+
+        return ResponseEntity.noContent().build();
     }
 }

@@ -26,7 +26,7 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class UserAccountService {
 
-    private static long ACCESS_TOKEN_EXPIRES_IN_SECONDS = 15 * 60;
+    private static long ACCESS_TOKEN_EXPIRES_IN_SECONDS = 60 * 60;  // 1시간으로 변경
 
 
     private final UserAccountRepository userAccountRepository;

@@ -6,6 +6,7 @@ import com.example.webframework_server.chat.Repository.ChatRoomMemberRepository;
 import com.example.webframework_server.chat.Repository.ChatRoomRepository;
 import com.example.webframework_server.chat.dto.ChatRoomCreateRequest;
 import com.example.webframework_server.chat.dto.ChatRoomCreateResponse;
+import com.example.webframework_server.chat.dto.ChatRoomJoinRequest;
 import com.example.webframework_server.chat.dto.ChatRoomResponse;
 import com.example.webframework_server.chat.entity.ChatRoom;
 import com.example.webframework_server.chat.entity.ChatRoomMember;
@@ -34,6 +35,51 @@ public class ChatRoomService {
 
 
     private final PasswordEncoder passwordEncoder;
+
+    public void join(Long roomId, Long accountId, ChatRoomJoinRequest request) {
+        // 1. 회원 확인 -> Exception
+        UserAccount userAccount = userAccountRepository.findByIdAndDeleted(accountId, false)
+                .orElseThrow(()-> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "사용할 수 없는 계정입니다."));
+
+        // 2. 채팅방 확인 -> Exception
+        ChatRoom chatRoom = chatRoomRepository.findByIdAndDeletedFalse(roomId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "존재하지 않는 채팅방입니다."));
+
+        // 3. 가입 여부
+        ChatRoomMember member = chatRoomMemberRepository.findByChatRoom_IdAndUserAccount_Id(roomId, accountId)
+                .orElse(null);
+
+        // 3-1. 이미 가입되어있으면 작업 종료 -> return
+        if (member != null && !member.getDeleted()) {
+            return;
+        }
+
+        System.out.println(roomId   +  " / " + accountId + " / " + request.password());
+
+        // 가입이 안된 경우
+        // 4. 비밀번호 검증 (비밀번호가 있는 방이면) -> 비밀번호 틀리면 Exception
+        if (chatRoom.getPasswordHash() != null) {
+            if (
+                    request.password() == null
+                        || request.password().getBytes(StandardCharsets.UTF_8).length > 72
+                        || !passwordEncoder.matches(request.password(), chatRoom.getPasswordHash())
+
+
+            ){
+                throw  new ResponseStatusException(HttpStatus.FORBIDDEN, "비밀번호가 올바르지 않습니다.");
+            }
+        }
+
+        // 5. 가입 (신규 가입, 탈퇴 - > 복구)
+        if (member == null) {   // 신규
+            chatRoomMemberRepository.save(
+                    new ChatRoomMember(chatRoom, userAccount)
+            );
+        } else {    // 가입했다가 탈퇴함(deleted=true)
+            member.restore();
+        }
+
+    }
 
     public ChatRoomCreateResponse create(Long accountId, ChatRoomCreateRequest request) {
         // 1. 로그인한 회원 확인
@@ -84,6 +130,4 @@ public class ChatRoomService {
                 ))
                 .toList();
     }
-
-
 }

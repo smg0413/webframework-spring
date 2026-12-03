@@ -3,6 +3,8 @@ package com.example.webframework_server.chat;
 // interceptor
 // 통신 중간에 통신을 가로채서 특정한 로직을 수행함
 
+import com.example.webframework_server.chat.entity.ChatRoom;
+import com.example.webframework_server.chat.service.ChatRoomService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
@@ -20,6 +22,8 @@ import org.springframework.stereotype.Component;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 // ws stomp 통신에서 jwt 인식하는 로직
 // jwt 검증 - Access Token
@@ -28,8 +32,13 @@ import java.util.List;
 @Component
 @RequiredArgsConstructor
 public class ChatAuthInterceptor implements ChannelInterceptor {
+
+    private static final Pattern SEND_DESTINATION = Pattern.compile("/app/chat/rooms/([1-9][0-9]*)/send");
+    private static final Pattern SUBSCRIBE_DESTINATION = Pattern.compile("/topic/chat/rooms/([1-9][0-9]*)");
+
+    private final ChatRoomService chatRoomService;
     private final JwtDecoder jwtDecoder;
-    private final DefaultAuthenticationEventPublisher authenticationEventPublisher;
+
 
     @Override
     public Message<?> preSend(Message<?> message, MessageChannel channel) { // 메세지가 처리되기 전
@@ -61,36 +70,48 @@ public class ChatAuthInterceptor implements ChannelInterceptor {
             accessor.setUser(authentication);
         }
 
-        if (command.equals(StompCommand.SEND) || command == StompCommand.SUBSCRIBE) {
-            // 1. connect에서 인증한 사용자 확인
-            if (!(accessor.getUser() instanceof JwtAuthenticationToken authentication)
-                    || !authentication.isAuthenticated()
-            ) {
-                throw new BadCredentialsException("로그인이 필요합니다.");
-            }
+    if (command != StompCommand.SEND && command != StompCommand.SUBSCRIBE) {
+        return message;
+    }
 
-            // 2. 연결 이후 토큰이 만료되어있는지 확인
-            Instant expiresAt = authentication.getToken().getExpiresAt();
+    // 전송과 구독은 인증된 연결에서만 허용한다.
+    if (!( accessor.getUser() instanceof JwtAuthenticationToken authentication) || !authentication.isAuthenticated()) {
+        throw new BadCredentialsException("로그인이 필요합니다.");
+    }
 
-            if (expiresAt == null || Instant.now().isAfter(expiresAt)) {
-                throw new BadCredentialsException("인증이 만료되었습니다.");
-            }
+    // 만료시간 체크
+    Instant expiresAt = authentication.getToken().getExpiresAt();
 
-            // 3. 명령에 맞는 목적지인지 확인
-            String destination = accessor.getDestination();
+    if (expiresAt == null || Instant.now().isAfter(expiresAt)) {
+        throw new BadCredentialsException("인증이 만료되었습니다.");
+    }
 
-            // SEND /app/chat.send controller에 채팅 전송
-            // SUBSCRIBE /topic/chat 채팅 메세지 수신 구독
+    Pattern pattern = command == StompCommand.SEND ? SEND_DESTINATION: SUBSCRIBE_DESTINATION;
 
-            if (command == StompCommand.SEND && !"/app/chat.send".equals(destination)) {
-                throw new AccessDeniedException("전송할 수 없는 주소입니다.");
-            }
+    Long roomId = extractRoomId(accessor.getDestination(), pattern);
 
-            if (command == StompCommand.SUBSCRIBE && !"/topic/chat".equals(destination)) {
-                throw new AccessDeniedException("구독할 수 없는 주소입니다.");
-            }
+        // 구독은 controller를 거치지 않으므로 여기서 권한 검사
+        if (command == StompCommand.SUBSCRIBE) {
+            Long accountId= Long.valueOf(authentication.getToken().getSubject());
+
+            chatRoomService.checkSubsription(roomId, accountId);
+        }
+        // 전송의 가입 여부는 ChatRoomService에서 하고 있음
+        return message;
+    }
+
+    private Long extractRoomId(String destination, Pattern pattern) {
+        Matcher matcher = pattern.matcher(destination == null ? "" : destination);
+
+        if (!matcher.matches()) {
+            throw new AccessDeniedException("허용되지 않는 채팅 주소입니다.");
         }
 
-        return message;
+        try {
+            return Long.valueOf(matcher.group(1));
+        } catch (NumberFormatException e) {
+            throw new AccessDeniedException("올바르지 않는 채팅방 번호입니다.");
+        }
+
     }
 }

@@ -8,4 +8,5 @@ public record ChatRoomResponse(
         boolean hasPassword,
         Instant created
 ) {
+    
 }

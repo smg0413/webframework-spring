@@ -1,10 +1,7 @@
 package com.example.webframework_server.chat.controller;
 
 
-import com.example.webframework_server.chat.dto.ChatRoomCreateRequest;
-import com.example.webframework_server.chat.dto.ChatRoomCreateResponse;
-import com.example.webframework_server.chat.dto.ChatRoomJoinRequest;
-import com.example.webframework_server.chat.dto.ChatRoomResponse;
+import com.example.webframework_server.chat.dto.*;
 import com.example.webframework_server.chat.service.ChatRoomService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +17,14 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ChatRoomController {
     private final ChatRoomService chatRoomService;
+
+    @GetMapping("/{roomId}/messages")
+    public List<ChatMessageResponse> getMessages(
+            @AuthenticationPrincipal Jwt jwt, @PathVariable("roomId") Long roomId) {
+        Long accountId = Long.valueOf(jwt.getSubject());
+
+        return chatRoomService.getMessages(roomId, accountId);
+    }
 
     @PostMapping
     public ResponseEntity<ChatRoomCreateResponse> create (
